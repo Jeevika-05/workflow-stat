@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>SafeData Pipeline</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+<style>
+  :root {
+    --bg: #f0f7f8;
+    --card: #fff;
+    --text-primary: #05445E;
+    --text-secondary: #189AB4;
+    --text-muted: #537A8C;
+    --yellow: #FFC857;
+    --orange: #F28D35;
+    --blue: #1476FB;
+    --green: #4CAF50;
+    --radius: 14px;
+    --shadow: 0 4px 18px rgba(5, 68, 94, 0.15);
+    --gap: 32px;
+    --font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    --main-font-size: 18px;
+    --title-font-size: 22px;
+    --badge-font-size: 14px;
+    --why-font-size: 16px;
+    --step-badge-size: 36px;
+    --transition-speed: 0.3s;
+    --arrow-color-primary: var(--text-primary);
+    --arrow-color-yellow: var(--yellow);
+    --arrow-color-orange: var(--orange);
+    --arrow-color-blue: var(--blue);
+  }
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
+  body {
+    margin: 0;
+    background: var(--bg);
+    font-family: var(--font-family);
+    color: var(--text-primary);
+    padding: 24px 36px;
+    font-size: var(--main-font-size);
+    position: relative;
+    overflow-x: hidden;
+    min-height: 100vh;
+  }
+  h1 {
+    text-align: center;
+    margin-bottom: 30px;
+    color: var(--text-primary);
+    font-size: 2.5rem;
+    font-weight: 800;
+    letter-spacing: 1.1px;
+    text-transform: uppercase;
+    user-select: none;
+  }
+  /* Legend for abbreviations */
+  .legend {
+    position: absolute;
+    top: 24px;
+    right: 24px;
+    font-size: 13px;
+    color: var(--text-muted);
+    background: #d6e6f2;
+    border: 1.5px solid #a1c4fd;
+    border-radius: 12px;
+    padding: 10px 16px;
+    font-weight: 700;
+    max-width: 210px;
+    line-height: 1.4;
+    user-select: none;
+    box-shadow: 2px 2px 8px rgba(0,0,0,0.1);
+  }
+  .canvas-wrap {
+    overflow: hidden;
+    padding: 14px;
+    border-radius: var(--radius);
+    background: linear-gradient(180deg, rgba(255,255,255,0.9), rgba(255,255,255,0.75));
+    box-shadow: var(--shadow);
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+  .canvas {
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap);
+    user-select: none;
+  }
+  .row, .branch-row {
+    display: flex;
+    gap: var(--gap);
+    align-items: stretch;
+    justify-content: center;
+    flex-wrap: nowrap;
+  }
+  .branch-row {
+    justify-content: center;
+  }
+  .tile {
+    background: var(--card);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    width: 230px;
+    padding: 24px 20px 26px;
+    position: relative;
+    cursor: pointer;
+    transition: box-shadow var(--transition-speed) ease, border-color var(--transition-speed) ease;
+    font-size: var(--main-font-size);
+    border: 3px solid var(--text-secondary); /* Add border to each tile */
+  }
+  .tile:focus, .tile:hover {
+    box-shadow: 0 12px 28px rgba(5, 68, 94, 0.3);
+    outline: none;
+    border-color: var(--text-secondary);
+  }
+  .step {
+    position: absolute;
+    left: -14px;
+    top: -14px;
+    background: var(--text-secondary);
+    color: white;
+    width: var(--step-badge-size);
+    height: var(--step-badge-size);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 16px;
+    box-shadow: 0 5px 16px rgba(3, 45, 61, 0.24);
+    user-select: none;
+  }
+  .icon {
+    font-size: 2em;
+    color: var(--text-secondary);
+    margin-bottom: 14px;
+    display: block;
+    text-align: center;
+    user-select: none;
+  }
+  .title {
+    font-weight: 800;
+    font-size: var(--title-font-size);
+    margin-bottom: 12px;
+    color: var(--text-primary);
+    text-align: center;
+  }
+  .tech-badge {
+    display: inline-block;
+    background: #eaf6fb;
+    color: var(--text-secondary);
+    padding: 8px 14px;
+    border-radius: 12px;
+    font-size: var(--badge-font-size);
+    margin-bottom: 12px;
+    font-weight: 700;
+    text-align: center;
+  }
+  .chev {
+    position: absolute;
+    right: 14px;
+    top: 16px;
+    color: var(--text-muted);
+    transition: transform var(--transition-speed) ease;
+    font-size: 1.3em;
+    user-select: none;
+  }
+  .chev.rot {
+    transform: rotate(180deg);
+  }
+  .why {
+    display: none;
+    background: #dbf3ff;
+    border-radius: 12px;
+    padding: 15px 18px;
+    margin-top: 15px;
+    font-size: var(--why-font-size);
+    color: var(--text-secondary);
+    line-height: 1.5;
+    user-select: text;
+    border: 1.8px solid var(--text-secondary);
+  }
+  .why.show {
+    display: block;
+    animation: fadeIn 0.25s ease forwards;
+  }
+  @keyframes fadeIn {
+    from {opacity: 0; transform: translateY(-6px);}
+    to {opacity: 1; transform: translateY(0);}
+  }
+  /* Branch colors */
+  .tile.dp-only {
+    border-top: 6px solid var(--yellow);
+  }
+  .tile.dp-sdg {
+    border-top: 6px solid var(--orange);
+  }
+  .tile.dp-fl {
+    border-top: 6px solid var(--blue);
+  }
+  /* Arrows styling */
+  .arrow {
+    width: 110px;
+    height: 54px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    align-self: center;
+    user-select: none;
+  }
+  .arrow svg {
+    width: 100%;
+    height: 100%;
+  }
+  /* Colored arrows */
+  .arrow.primary svg path {
+    stroke: var(--arrow-color-primary);
+  }
+  .arrow.yellow svg path {
+    stroke: var(--arrow-color-yellow);
+  }
+  .arrow.orange svg path {
+    stroke: var(--arrow-color-orange);
+  }
+  .arrow.blue svg path {
+    stroke: var(--arrow-color-blue);
+  }
+  /* Output area: model built and synthetic dataset icons */
+  .output-row {
+    display: flex;
+    gap: 80px;
+    justify-content: center;
+    margin-top: 28px;
+    user-select: none;
+  }
+  .output-tile {
+    background: var(--card);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    width: 190px;
+    padding: 26px 20px 28px;
+    text-align: center;
+    font-size: var(--main-font-size);
+    cursor: default;
+    border: 2px solid transparent;
+    transition: border-color var(--transition-speed) ease;
+  }
+  .output-tile:focus,
+  .output-tile:hover {
+    border-color: var(--green);
+    outline: none;
+    box-shadow: 0 10px 22px rgba(76,175,80,0.25);
+  }
+  .output-icon {
+    font-size: 3em;
+    color: var(--green);
+    margin-bottom: 14px;
+  }
+  /* Responsive adjustments */
+  @media (max-width: 1150px) {
+    body {
+      padding: 24px 16px;
+    }
+    .canvas-wrap {
+      max-width: 100%;
+      padding: 12px;
+    }
+    .canvas {
+      gap: 26px;
+    }
+    .row, .branch-row {
+      flex-wrap: wrap;
+      gap: 24px;
+      justify-content: center;
+    }
+    .tile {
+      width: 260px;
+    }
+    .output-row {
+      gap: 48px;
+      flex-wrap: wrap;
+    }
+    .output-tile {
+      width: 140px;
+      padding: 20px 14px 22px;
+    }
+  }
+  @media (max-width: 480px) {
+    .tile {
+      width: 100%;
+      min-width: auto;
+    }
+    .output-tile {
+      width: 100%;
+      max-width: 260px;
+      padding: 20px 16px 24px;
+      margin: 0 auto;
+    }
+  }
+</style>
+</head>
+<body>
+  <h1>SafeData Pipeline</h1>
+
+  <div class="legend" aria-label="Legend for abbreviations">
+    <strong>Legend:</strong><br>
+    <span>DP:</span> Differential Privacy<br>
+    <span>SDG:</span> Synthetic Data Generative<br>
+    <span>FL:</span> Federated Learning
+  </div>
+
+  <div class="canvas-wrap" role="region" aria-label="SafeData flowchart">
+    <div class="canvas">
+
+      <!-- Row: Collection -> Preprocessing -> Decide Flow -->
+      <div class="row" style="gap: 20px;">
+        <div class="tile" id="t1" data-step="1" role="button" tabindex="0" aria-expanded="false" aria-controls="why1">
+          <div class="step">1</div>
+          <i class="icon fas fa-database" aria-hidden="true"></i>
+          <div class="title">Collection</div>
+          <div class="tech-badge">NSO surveys • Partner DBs</div>
+          <i class="chev fas fa-chevron-down" aria-hidden="true"></i>
+          <div class="why" id="why1">Gather official survey data and partner sources to ensure coverage and representativeness across domains.</div>
+        </div>
+
+        <div class="arrow primary" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12h16" />
+            <path d="M13 5l7 7-7 7" />
+          </svg>
+        </div>
+
+        <div class="tile" id="t2" data-step="2" role="button" tabindex="0" aria-expanded="false" aria-controls="why2">
+          <div class="step">2</div>
+          <i class="icon fas fa-broom" aria-hidden="true"></i>
+          <div class="title">Preprocessing</div>
+          <div class="tech-badge">Pandas • Profilers</div>
+          <i class="chev fas fa-chevron-down" aria-hidden="true"></i>
+          <div class="why" id="why2">Cleaning, standardizing, and mapping data prepares it for privacy-preserving processes.</div>
+        </div>
+
+        <div class="arrow primary" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12h16" />
+            <path d="M13 5l7 7-7 7" />
+          </svg>
+        </div>
+
+        <div class="tile" id="t3" data-step="3" role="button" tabindex="0" aria-expanded="false" aria-controls="why3">
+          <div class="step">3</div>
+          <i class="icon fas fa-code-branch" aria-hidden="true"></i>
+          <div class="title">Decide Flow</div>
+          <div class="tech-badge">Analyzer • Policy</div>
+          <i class="chev fas fa-chevron-down" aria-hidden="true"></i>
+          <div class="why" id="why3">Select privacy path: DP-only for NSO access (internal), DP+SDG for public datasets, or DP+SDG via FL for distributed data—balancing utility and sovereignty.</div>
+        </div>
+      </div>
+
+      <!-- Branches: DP Only / DP + SDG / DP + SDG via FL -->
+      <div class="branch-row" style="gap: 48px;">
+        <div class="branch" aria-label="DP-only branch">
+          <div class="tile dp-only" id="b1" data-step="3a" role="button" tabindex="0" aria-expanded="false" aria-controls="why3a">
+            <div class="step">3a</div>
+            <i class="icon fas fa-user-shield" aria-hidden="true"></i>
+            <div class="title">DP Only</div>
+            <div class="tech-badge">OpenDP • SQL</div>
+            <i class="chev fas fa-chevron-down" aria-hidden="true"></i>
+            <div class="why" id="why3a">Answer NSO queries with well-calibrated noise, providing privacy with minimal complexity and no synthetic data.</div>
+          </div>
+        </div>
+
+        <div class="branch" aria-label="DP+SDG branch">
+          <div class="tile dp-sdg" id="b2" data-step="3b" role="button" tabindex="0" aria-expanded="false" aria-controls="why3b">
+            <div class="step">3b</div>
+            <i class="icon fas fa-robot" aria-hidden="true"></i>
+            <div class="title">DP + SDG</div>
+            <div class="tech-badge">OpenDP • AI • TF</div>
+            <i class="chev fas fa-chevron-down" aria-hidden="true"></i>
+            <div class="why" id="why3b">Apply Differential Privacy (DP) before training Synthetic Data Generative (SDG) models, producing synthetic datasets that maintain privacy and statistical utility.</div>
+          </div>
+        </div>
+
+        <div class="branch" aria-label="DP+SDG via FL branch">
+          <div class="tile dp-fl" id="b3" data-step="3c" role="button" tabindex="0" aria-expanded="false" aria-controls="why3c">
+            <div class="step">3c</div>
+            <i class="icon fas fa-network-wired" aria-hidden="true"></i>
+            <div class="title">DP+SDG via FL</div>
+            <div class="tech-badge">PySyft • TF Federated</div>
+            <i class="chev fas fa-chevron-down" aria-hidden="true"></i>
+            <div class="why" id="why3c">Train DP-enabled synthetic models at distributed sites, aggregate updates/parameters for the central model providing privacy and sovereignty.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Fork arrow SVG -->
+      <div class="fork-arrow" aria-hidden="true" style="height: 60px; display: flex; justify-content: center; align-items: flex-start;">
+        <svg width="220" height="60" viewBox="0 0 220 60" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- Vertical line down from step 3 -->
+          <line x1="110" y1="0" x2="110" y2="30" stroke="#189AB4" stroke-width="4"/>
+          <!-- Horizontal line splitting to branches -->
+          <line x1="30" y1="30" x2="190" y2="30" stroke="#189AB4" stroke-width="4"/>
+          <!-- Diagonal lines to each branch -->
+          <line x1="30" y1="30" x2="30" y2="60" stroke="#FFC857" stroke-width="4"/>
+          <line x1="110" y1="30" x2="110" y2="60" stroke="#F28D35" stroke-width="4"/>
+          <line x1="190" y1="30" x2="190" y2="60" stroke="#1476FB" stroke-width="4"/>
+          <!-- Arrow heads -->
+          <polygon points="27,60 33,60 30,66" fill="#FFC857"/>
+          <polygon points="107,60 113,60 110,66" fill="#F28D35"/>
+          <polygon points="187,60 193,60 190,66" fill="#1476FB"/>
+        </svg>
+      </div>
+
+      <!-- Output area: Model built and Synthetic Dataset icons without numbering -->
+      <div class="output-row" aria-label="Model built and Synthetic dataset output" tabindex="0">
+        <div class="output-tile" aria-label="Model Built">
+          <i class="output-icon fas fa-cogs" aria-hidden="true" title="Model Built"></i>
+          <div>Model Built</div>
+        </div>
+        <div class="output-tile" aria-label="Synthetic Dataset Output">
+          <i class="output-icon fas fa-database" aria-hidden="true" title="Synthetic Dataset Output"></i>
+          <div>Synthetic Dataset Output</div>
+        </div>
+      </div>
+
+      <!-- Continue the flow with the remaining steps -->
+      <div class="row" style="gap: 30px; justify-content:center;">
+        <div class="tile" id="t6" data-step="4" role="button" tabindex="0" aria-expanded="false" aria-controls="why6">
+          <div class="step">4</div>
+          <i class="icon fas fa-robot" aria-hidden="true"></i>
+          <div class="title">Train AI Chatbot</div>
+          <div class="tech-badge">Rasa • LangChain</div>
+          <i class="chev fas fa-chevron-down" aria-hidden="true"></i>
+          <div class="why" id="why6">Enable users to safely query and interpret synthetic datasets with conversational assistance.</div>
+        </div>
+        <div class="arrow primary" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12h16" />
+            <path d="M13 5l7 7-7 7" />
+          </svg>
+        </div>
+        <div class="tile" id="t7" data-step="5" role="button" tabindex="0" aria-expanded="false" aria-controls="why7">
+          <div class="step">5</div>
+          <i class="icon fas fa-chart-line" aria-hidden="true"></i>
+          <div class="title">Dashboards</div>
+          <div class="tech-badge">Dash • Plotly • Audit</div>
+          <i class="chev fas fa-chevron-down" aria-hidden="true"></i>
+          <div class="why" id="why7">Present privacy/utility metrics, previews & audits to support user trust.</div>
+        </div>
+        <div class="arrow primary" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12h16" />
+            <path d="M13 5l7 7-7 7" />
+          </svg>
+        </div>
+        <div class="tile" id="t8" data-step="6" role="button" tabindex="0" aria-expanded="false" aria-controls="why8">
+          <div class="step">6</div>
+          <i class="icon fas fa-file-download" aria-hidden="true"></i>
+          <div class="title">Download + Hash</div>
+          <div class="tech-badge">SHA-256 • Secure Portal</div>
+          <i class="chev fas fa-chevron-down" aria-hidden="true"></i>
+          <div class="why" id="why8">Provide secure downloads with cryptographic integrity checks and role-based control for compliance.</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    // Toggle "why" explanation and rotate chevron icon
+    document.querySelectorAll('.tile').forEach(tile => {
+      tile.addEventListener('click', () => {
+        const why = tile.querySelector('.why');
+        const chev = tile.querySelector('.chev');
+        if (!why) return;
+        const isShown = why.classList.toggle('show');
+        chev.classList.toggle('rot', isShown);
+        tile.setAttribute('aria-expanded', isShown ? 'true' : 'false');
+      });
+      tile.addEventListener('keydown', e => { // keyboard accessible toggle on Enter or Space
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          tile.click();
+        }
+      });
+    });
+  </script>
+</body>
+</html>
